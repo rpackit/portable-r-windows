@@ -1,0 +1,41 @@
+# portable-r-windows
+
+Build and verify relocatable Windows R runtimes for **rpackit** from official
+CRAN installers.
+
+## Prototype guarantees
+
+- x86_64 Windows runtime built from an official R installer;
+- no runtime binaries committed to Git;
+- local package library configured in `etc/Rprofile.site`;
+- `Rscript.exe`, `R.home()`, and `.libPaths()` verified;
+- pure-R source package installation verified;
+- initial execution from a path containing spaces;
+- a second verification after moving the runtime;
+- ZIP, SHA-256 sidecar, and schema-ready artifact metadata.
+
+## Build
+
+```powershell
+.\scripts\build.ps1 -RVersion "4.6.1"
+```
+
+Outputs are written to `dist/`, which is ignored by Git. The installer runs
+silently into a repository-local staging directory; the script removes its
+uninstaller artifacts and never requires the end user to install R.
+
+## Verify an existing runtime
+
+```powershell
+.\scripts\verify.ps1 -RuntimePath "dist\portable-r-windows-x86_64-4.6.1"
+```
+
+## Scope
+
+This first milestone is Windows x86_64 only. Rtools, ARM64, code signing, and
+automatic GitHub Releases remain future work.
+
+## License
+
+The build automation is MIT licensed. R itself is redistributed under
+GPL-2 | GPL-3 and retains the license files included by the official installer.

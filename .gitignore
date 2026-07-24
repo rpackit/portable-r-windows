@@ -1,0 +1,9 @@
+dist*/
+*.exe
+*.zip
+*.sha256
+.cache/
+.work/
+.codex/
+.agent-scratch/
+SESSION_TRANSCRIPT.md

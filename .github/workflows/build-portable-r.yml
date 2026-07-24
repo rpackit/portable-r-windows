@@ -1,0 +1,30 @@
+name: Build portable R for Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      r_version:
+        description: R version
+        required: true
+        default: "4.6.1"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify
+        shell: pwsh
+        run: ./scripts/build.ps1 -RVersion '${{ inputs.r_version }}'
+      - name: Upload runtime prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: portable-r-windows-x86_64-${{ inputs.r_version }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+            dist/*.metadata.json
+          if-no-files-found: error
