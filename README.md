@@ -6,6 +6,8 @@ CRAN installers.
 ## Prototype guarantees
 
 - x86_64 Windows runtime built from an official R installer;
+- installer SHA-256, Authenticode signer, and timestamp verified before
+  execution;
 - no runtime binaries committed to Git;
 - local package library configured in `etc/Rprofile.site`;
 - `Rscript.exe`, `R.home()`, and `.libPaths()` verified;
@@ -19,6 +21,10 @@ CRAN installers.
 ```powershell
 .\scripts\build.ps1 -RVersion "4.6.1"
 ```
+
+Builds are intentionally restricted to versions pinned in
+`trusted-installers.json`. Adding an R version requires recording its official
+CRAN URLs, SHA-256, and exact Authenticode signer subject.
 
 Outputs are written to `dist/`, which is ignored by Git. The installer runs
 silently into a repository-local staging directory; the script removes its

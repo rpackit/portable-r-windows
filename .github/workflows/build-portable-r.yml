@@ -16,6 +16,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test installer trust verification
+        shell: pwsh
+        run: ./tests/run-installer-trust-tests.ps1
       - name: Build and verify
         shell: pwsh
         run: ./scripts/build.ps1 -RVersion '${{ inputs.r_version }}'

@@ -19,6 +19,21 @@ function Write-Step([string]$Message) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$trustPath = Join-Path $repoRoot "trusted-installers.json"
+$trustRegistry = Get-Content -LiteralPath $trustPath -Raw |
+  ConvertFrom-Json
+if ($trustRegistry.schema_version -ne "1") {
+  throw "trusted-installers.json uses an unsupported schema version."
+}
+$trustedRecords = @(
+  $trustRegistry.installers |
+    Where-Object { $_.r_version -eq $RVersion }
+)
+if ($trustedRecords.Count -ne 1) {
+  throw "R $RVersion is not uniquely pinned in trusted-installers.json."
+}
+$trustedInstaller = $trustedRecords[0]
+
 if ([System.IO.Path]::IsPathRooted($OutputDir)) {
   $outputRoot = [System.IO.Path]::GetFullPath($OutputDir)
 } else {
@@ -67,7 +82,17 @@ if ($InstallerPath) {
     }
   }
 }
-$installerHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLower()
+if (-not $InstallerPath -and
+    $sourceUrl -notin @($trustedInstaller.source_urls)) {
+  throw "Installer source URL is not pinned for R $RVersion."
+}
+Write-Step "Verifying installer checksum, signer, and timestamp"
+$installerTrust = & (Join-Path $PSScriptRoot "verify-installer.ps1") `
+  -InstallerPath $installer `
+  -ExpectedSha256 $trustedInstaller.sha256 `
+  -ExpectedSignerSubject $trustedInstaller.signer_subject `
+  -RequireTimestamp
+$installerHash = $installerTrust.sha256
 
 Write-Step "Extracting the official installer into a path containing spaces"
 New-Item -ItemType Directory -Path $stagePath -Force | Out-Null
@@ -125,6 +150,9 @@ $manifest = [ordered]@{
   library = "library"
   source_url = $sourceUrl
   source_sha256 = $installerHash
+  source_signer_subject = $installerTrust.signer_subject
+  source_signer_thumbprint = $installerTrust.signer_thumbprint
+  source_timestamp_subject = $installerTrust.timestamp_subject
   built_at = [DateTime]::UtcNow.ToString("o")
 }
 $manifest |
