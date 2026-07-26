@@ -173,7 +173,7 @@ if (-not $SkipArchive) {
     r_version = $RVersion
     platform = "windows"
     arch = "x86_64"
-    artifact_url = "https://github.com/rpackit/portable-r-windows/releases/download/v$RVersion/$outputName.zip"
+    artifact_url = "https://github.com/rpackit/runtime-win/releases/download/v$RVersion/$outputName.zip"
     sha256 = $artifactHash
     archive_format = "zip"
     r_home = $outputName

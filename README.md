@@ -1,7 +1,11 @@
-# portable-r-windows
+# runtime-win
 
 Build and verify relocatable Windows R runtimes for **rpackit** from official
 CRAN installers.
+
+The repository name is intentionally short. Release artifacts retain the
+`portable-r-windows-*` prefix so existing metadata and checksums remain
+compatible.
 
 ## Prototype guarantees
 
