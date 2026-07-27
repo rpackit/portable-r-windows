@@ -18,13 +18,18 @@ compatible.
 - pure-R source package installation verified;
 - initial execution from a path containing spaces;
 - a second verification after moving the runtime;
-- ZIP, SHA-256 sidecar, and schema-ready artifact metadata.
+- ZIP with portable POSIX entry separators, SHA-256 sidecar, and schema-ready
+  artifact metadata.
 
 ## Build
 
 ```powershell
 .\scripts\build.ps1 -RVersion "4.6.1"
 ```
+
+Corrected immutable archive revisions use tags such as `v4.6.1-r1` while
+retaining the R-versioned artifact filename. The build metadata records that
+exact tag. Existing release assets are never overwritten.
 
 Builds are intentionally restricted to versions pinned in
 `trusted-installers.json`. Adding an R version requires recording its official

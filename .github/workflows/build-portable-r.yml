@@ -7,9 +7,18 @@ on:
         description: R version
         required: true
         default: "4.6.1"
+      release_tag:
+        description: Immutable release tag (vX.Y.Z or vX.Y.Z-rN)
+        required: true
+        default: "v4.6.1-r1"
+      publish_release:
+        description: Publish the verified outputs as a prerelease
+        required: true
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -19,9 +28,18 @@ jobs:
       - name: Test installer trust verification
         shell: pwsh
         run: ./tests/run-installer-trust-tests.ps1
+      - name: Test portable ZIP entry contract
+        shell: pwsh
+        run: ./tests/run-archive-tests.ps1
       - name: Build and verify
         shell: pwsh
-        run: ./scripts/build.ps1 -RVersion '${{ inputs.r_version }}'
+        env:
+          RPACKIT_R_VERSION: ${{ inputs.r_version }}
+          RPACKIT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          ./scripts/build.ps1 `
+            -RVersion $env:RPACKIT_R_VERSION `
+            -ReleaseTag $env:RPACKIT_RELEASE_TAG
       - name: Upload runtime prototype
         uses: actions/upload-artifact@v4
         with:
@@ -31,3 +49,25 @@ jobs:
             dist/*.sha256
             dist/*.metadata.json
           if-no-files-found: error
+      - name: Publish immutable corrected runtime
+        if: inputs.publish_release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RPACKIT_R_VERSION: ${{ inputs.r_version }}
+          RPACKIT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release view $env:RPACKIT_RELEASE_TAG 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            throw "Release $env:RPACKIT_RELEASE_TAG already exists."
+          }
+          $name = "portable-r-windows-x86_64-$env:RPACKIT_R_VERSION"
+          gh release create `
+            $env:RPACKIT_RELEASE_TAG `
+            "dist\$name.zip" `
+            "dist\$name.zip.sha256" `
+            "dist\$name.metadata.json" `
+            --target $env:GITHUB_SHA `
+            --prerelease `
+            --title "Portable R $env:RPACKIT_R_VERSION for Windows (revision 1)" `
+            --notes "Immutable corrected runtime revision with portable POSIX ZIP entry separators. Supersedes the original v$env:RPACKIT_R_VERSION asset for rpackit's strict cross-platform resolver."

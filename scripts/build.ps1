@@ -2,6 +2,7 @@ param(
   [string]$RVersion = "4.6.1",
   [string]$OutputDir = "dist",
   [string]$InstallerPath,
+  [string]$ReleaseTag,
   [switch]$SkipArchive
 )
 
@@ -12,6 +13,13 @@ if (-not $IsWindows -and $PSVersionTable.PSEdition -eq "Core") {
 }
 if ($RVersion -notmatch "^[0-9]+\.[0-9]+\.[0-9]+$") {
   throw "RVersion must have the form x.y.z."
+}
+if (-not $ReleaseTag) {
+  $ReleaseTag = "v$RVersion"
+}
+$releasePattern = "^v$([regex]::Escape($RVersion))(?:-r[1-9][0-9]*)?$"
+if ($ReleaseTag -notmatch $releasePattern) {
+  throw "ReleaseTag must be v$RVersion or a positive -rN revision."
 }
 
 function Write-Step([string]$Message) {
@@ -164,7 +172,10 @@ if (-not $SkipArchive) {
   if (Test-Path -LiteralPath $archivePath) {
     Remove-Item -LiteralPath $archivePath -Force
   }
-  Compress-Archive -LiteralPath $runtimePath -DestinationPath $archivePath
+  & (Join-Path $PSScriptRoot "new-archive.ps1") `
+    -RootPath $runtimePath `
+    -ArchivePath $archivePath `
+    -ArchiveRootName $outputName
   $artifactHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLower()
   "$artifactHash  $([System.IO.Path]::GetFileName($archivePath))" |
     Set-Content -LiteralPath $checksumPath -Encoding ASCII
@@ -173,7 +184,7 @@ if (-not $SkipArchive) {
     r_version = $RVersion
     platform = "windows"
     arch = "x86_64"
-    artifact_url = "https://github.com/rpackit/runtime-win/releases/download/v$RVersion/$outputName.zip"
+    artifact_url = "https://github.com/rpackit/runtime-win/releases/download/$ReleaseTag/$outputName.zip"
     sha256 = $artifactHash
     archive_format = "zip"
     r_home = $outputName
